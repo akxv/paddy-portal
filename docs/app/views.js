@@ -155,7 +155,7 @@ export function future(el, X) {
 
 export function rain(el, X) {
   const Cc = X.core, st = X.state && Cc.rain[X.state] ? X.state : 'Maharashtra', R = Cc.rain[st], O = Cc.outlook?.s?.[st], E = Cc.enso || {}, oni = E.oni || {}, k = lastOf(oni) || '', wk = Object.keys(E.week || {}).sort().pop(), P = E.prob || [];
-  const jj = P.find(p => /JJA|JAS|MJJ/.test(p[0])) || P[P.length - 1], ys = Object.entries(R?.years || {}).map(([y, v]) => [+y, v]).sort((a, b) => a[0] - b[0]);
+  const jj = P.find(p => p[0] === 'JAS') || P[P.length - 1], ys = Object.entries(R?.years || {}).map(([y, v]) => [+y, v]).sort((a, b) => a[0] - b[0]);
   el.innerHTML = `<h2>${oni[k] >= .5 ? `El Niño is on, at ${oni[k].toFixed(1)}°C` : oni[k] <= -.5 ? `La Niña is on, at ${oni[k].toFixed(1)}°C` : `The Pacific is neutral, at ${(oni[k] ?? 0).toFixed(1)}°C`}</h2>
    <p>${jj ? `NOAA gives El Niño a ${jj[3]}% chance for ${SEAS[jj[0]] || jj[0]}. ` : ''}${wk ? `Last week’s sea surface reading was ${E.week[wk] > 0 ? '+' : ''}${E.week[wk].toFixed(1)}°C. ` : ''}Five of the six driest Indian monsoons since 2000 came with an El Niño.</p>
    <h3>Pacific sea temperature against normal</h3><div class="ch o"></div>

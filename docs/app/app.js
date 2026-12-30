@@ -25,7 +25,7 @@ async function context() {
   x.vars = S.district && Object.keys(r.var || {}).length > 1 ? r.var : S.state ? f.var || {} : {};
   if (S.crop === 'rice') { const p = await load('paddy', S.state, S.district) || await load('paddy', S.state, null); x.ratio = p && s[at] && p[at] ? s[at] / p[at] : null; }
   const M = core.annual.monsoon, dry = [81, 87, 77, 86, 94, 87], all = Object.entries(M), wet = all.filter(([y]) => !['2002', '2004', '2009', '2015', '2023', '2026'].includes(y)).map(e => e[1]), every = all.map(e => e[1]);
-  const P = core.enso?.prob || [], jj = P.find(p => /JJA|JAS|MJJ/.test(p[0])), pe = jj ? jj[3] / 100 : .3;
+  const P = core.enso?.prob || [], jj = P.find(p => p[0] === 'JAS') || P.find(p => p[0] === 'JJA'), pe = jj ? jj[3] / 100 : .3;
   x.sim = (m, g = .03, c = 0) => r.factor ? simulate(r.factor, core.croprain, (rnd, i) => i ? every[Math.floor(rnd() * every.length)] : m ?? (rnd() < pe ? dry[Math.floor(rnd() * 6)] : wet[Math.floor(rnd() * wet.length)]), M[r.factor.y0] ?? 99, g, c, m == null ? 4000 : 3000) : null;
   return x;
 }
