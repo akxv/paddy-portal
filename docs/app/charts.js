@@ -5,7 +5,7 @@ const MO = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 export const mon = k => MO[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
 export const months = MO;
 export const rs = v => '₹' + Math.round(v).toLocaleString('en-IN');
-export const pc = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace(/\.0$/, '') + '%';
+export const pc = (v, d = 1) => { const t = Math.abs(v).toFixed(d).replace(/\.0$/, ''); return (t === '0' ? '' : v > 0 ? '+' : '−') + t + '%'; };
 const idx = k => +k.slice(0, 4) * 12 + +k.slice(5, 7) - 1;
 const key = i => String(Math.floor(i / 12)) + '-' + String(i % 12 + 1).padStart(2, '0');
 const S = (t, a = {}, x) => { const e = document.createElementNS(NS, t); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
@@ -110,3 +110,6 @@ export function stack(el, o) {
     el.append(g);
   });
 }
+
+// named bars, one a row: [{k, v, note}]
+export const rows = (a, f = rs) => { const m = Math.max(...a.map(x => x.v)); return `<div class="hb">${a.map(x => `<span>${x.k}</span><i style="width:${(100 * x.v / m).toFixed(1)}%"></i><b>${f(x.v)}</b><em>${x.note || ''}</em>`).join('')}</div>`; };
