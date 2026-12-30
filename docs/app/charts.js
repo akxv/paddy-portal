@@ -113,3 +113,6 @@ export function stack(el, o) {
 
 // named bars, one a row: [{k, v, note}]
 export const rows = (a, f = rs) => { const m = Math.max(...a.map(x => x.v)); return `<div class="hb">${a.map(x => `<span>${x.k}</span><i style="width:${(100 * x.v / m).toFixed(1)}%"></i><b>${f(x.v)}</b><em>${x.note || ''}</em>`).join('')}</div>`; };
+
+// named bars left and right of zero: [{k, v}]
+export const swing = a => { const m = Math.max(...a.map(x => Math.abs(x.v))); return `<div class="sw">${a.map(x => `<span>${x.k}</span><u><i style="${x.v > 0 ? 'left:50%' : `right:50%`};width:${(50 * Math.abs(x.v) / m).toFixed(1)}%;background:${x.v > 0 ? UP : DOWN}"></i></u><b>${x.v > 0 ? '+' : '−'}${Math.abs(x.v).toFixed(1)}</b>`).join('')}</div>`; };
