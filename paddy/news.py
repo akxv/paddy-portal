@@ -19,10 +19,10 @@ QUERIES = [
 ]
 LANG = {"en": ("en-IN", "IN:en"), "mr": ("mr", "IN:mr"), "hi": ("hi", "IN:hi")}
 
-UP = r"\b(?:rise|rises|rising|rose|up|jump\w*|surg\w*|soar\w*|gain\w*|climb\w*|firm\w*|higher|high|increas\w*|hike\w*|rais\w*|record|spik\w*|strong\w*|rally|rallies|boost\w*|expand\w*|double\w*|grow\w*|peak\w*)\b"
+UP = r"\b(?:rise|rises|rising|rose|up|jump\w*|surg(?:e|es|ed|ing)|soar\w*|gain\w*|climb\w*|firm\w*|higher|high|increas\w*|hike\w*|rais\w*|record|spik\w*|strong\w*|rally|rallies|boost\w*|expand\w*|double\w*|grow\w*|peak\w*)\b"
 DN = r"\b(?:fall|falls|falling|fell|down|drop\w*|slump\w*|crash\w*|declin\w*|dip|dips|dipped|lower\w*|low|eas(?:e|es|ed|ing)|weak\w*|cut|cuts|reduc\w*|shrink\w*|slip\w*|slid\w*|plung\w*|tumbl\w*|soft\w*|subdued|sluggish|halv\w*|trail\w*|lag\w*|short\w*|less)\b"
 STOP = r"\b(?:lift\w*|remov\w*|scrap\w*|withdr\w*|revok\w*|relax\w*|end|ends|ended|eas(?:e|es|ed|ing)|resum\w*|allow\w*|free[ds]?|exempt\w*|waiv\w*|abolish\w*)\b"
-START = r"\b(?:ban\w*|impos\w*|restrict\w*|curb\w*|prohibit\w*|halt\w*|stop\w*|suspend\w*|tax|taxes|dut(?:y|ies)|levy|floor price|minimum export price|mep)\b"
+START = r"\b(?:ban\w*|impos\w*|restrict\w*|curb\w*|prohibit\w*|halt\w*|stop\w*|suspend\w*|tax|taxes|(?<!zero-)(?<!zero )(?<!no )dut(?:y|ies)(?!-free)|levy|floor price|minimum export price|mep)\b"
 RICE = r"(?:rice|paddy|dhan|basmati|धान|तांदूळ|तांदळ\w*|चावल|भात)"
 
 WORLD = r"\b(?:export|thai\w*|viet\w*|global|world|asia\w*|futures|fob|cbot|pakistan|bangladesh)\b"
@@ -44,29 +44,32 @@ RULES = [
     ("ethanol", "More rice for ethanol", +1, 0.9, [r"ethanol", RICE + r"|fci", r"alloc\w*|allow\w*|supply|" + UP]),
     ("crop_down", "Crop damaged or smaller", +1, 2.0, [RICE + r"|crop|kharif|farmers|पीक|फसल", r"(?:crop|paddy|rice|harvest)\W+(?:\w+\W+){0,4}?(?:damage\w*|loss\w*|destroy\w*|submerg\w*|wilt\w*|fail\w*)|(?:damage\w*|destroy\w*|submerg\w*)\W+(?:\w+\W+){0,4}?(?:crop\w*|paddy|rice)|अतिवृष्टी|नुकसान"]),
     ("crop_down", "Output or area falling", +1, 2.0, [r"उत्पादन\w*.*घट|उत्पादन में (?:कमी|गिरावट)"]),
-    ("crop_down", "Output or area falling", +1, 2.0, [RICE + r"|kharif|foodgrain", r"(?:output|production|acreage|area|sowing|planting|transplant\w*)\W+(?:\w+\W+){0,6}?" + DN + r"|" + DN + r"\W+(?:\w+\W+){0,4}?(?:output|production|acreage|area|sowing|planting)"]),
+    ("crop_down", "Output or area falling", +1, 2.0, [RICE + r"|kharif|foodgrain", r"(?:weaker|smaller|poorer|poor|lower|shrinking)\W+(?:\w+\W+){0,2}?(?:crop|harvest|output|production|acreage)|(?:output|production|acreage|area|sowing|planting|transplant\w*)\W+(?:\w+\W+){0,6}?" + DN + r"|" + DN + r"\W+(?:\w+\W+){0,4}?(?:output|production|acreage|area|sowing|planting)"]),
     ("crop_up", "Output or area rising", -1, 2.0, [RICE + r"|kharif|foodgrain", r"(?:output|production|acreage|area|sowing|planting|harvest|crop)\W+(?:\w+\W+){0,6}?" + UP + r"|(?:record|bumper|higher)\W+(?:\w+\W+){0,3}?(?:output|production|crop|harvest|sowing)"]),
-    ("monsoon_bad", "Weak monsoon or drought", +1, 2.0, [r"monsoon|rain\w*|drought|dry spell|पाऊस|दुष्काळ|मानसून|सूखा", r"deficit|deficien\w*|below[- ]normal|drought|dry spell|weak\w*|scanty|delay\w*|withdraw\w* early|दुष्काळ|सूखा|कमी"]),
-    ("monsoon_good", "Good monsoon", -1, 1.6, [r"monsoon|rainfall", r"above[- ]normal|normal monsoon|good monsoon|surplus rain|bountiful|ample|on time|early onset|revive\w*|covers entire"]),
+    ("monsoon_bad", "Weak monsoon or drought", +1, 2.0, [r"monsoon|rain\w*|drought|dry spell|पाऊस|दुष्काळ|मानसून|सूखा", r"deficit|deficien\w*|below[- ]normal|drought|dry spell|weak(?!en)\w*|scanty|delay\w*|withdraw\w* early|दुष्काळ|सूखा|कमी"]),
+    ("monsoon_good", "Good monsoon", -1, 2.1, [r"monsoon|rainfall", r"hopes? for|lifts?\W+(?:\w+\W+){0,3}?monsoon outlook|good rains|strong(?:er)? monsoon|above[- ]normal|normal monsoon|good monsoon|surplus rain|bountiful|ample|on time|early onset|revive\w*|covers entire"]),
     ("enso", "El Nino building", +1, 1.5, [r"el ni[nñ]o", r"develop\w*|strengthen\w*|likely|return\w*|threat\w*|emerg\w*|persist\w*|fear\w*|strong|risk|warn\w*|declare\w*|continu\w*"]),
-    ("enso", "El Nino fading or La Nina", -1, 1.3, [r"el ni[nñ]o|la ni[nñ]a", r"la ni[nñ]a|fad\w*|weaken\w*|neutral|end\w*|dissipat\w*"]),
+    ("enso", "El Nino fading or La Nina", -1, 1.6, [r"el ni[nñ]o|la ni[nñ]a", r"la ni[nñ]a|fades?|fading|easing|weaken\w*|neutral|\bend(?:s|ed|ing)?\b(?!er)|dissipat\w*"]),
     ("price", "Farm price rising", +1, 1.0, [r"(?:paddy|rice|dhan)\W+(?:\w+\W+){0,4}?(?:price|prices|rate|rates)|(?:price|prices|rate|rates)\W+(?:\w+\W+){0,4}?(?:paddy|rice|dhan)|धान\w* .*(?:भाव|दर)", UP + r"|वाढ\w*|तेजी|उच्चांक"]),
     ("price", "Farm price falling", -1, 1.0, [r"(?:paddy|rice|dhan)\W+(?:\w+\W+){0,4}?(?:price|prices|rate|rates)|(?:price|prices|rate|rates)\W+(?:\w+\W+){0,4}?(?:paddy|rice|dhan)|धान\w* .*(?:भाव|दर)", DN + r"|घसर\w*|गिरावट|मंदी"]),
-    ("input_cost", "Fertiliser dearer or short", +1, 0.6, [r"fertili[sz]er\w*|urea|\bdap\b|खत|खाद", UP + r"|shortage|scarcity|black market\w*|crisis|टंचाई|किल्लत"]),
+    ("input_cost", "Fertiliser dearer or short", +1, 0.6, [r"fertili[sz]er\w*|urea|\bdap\b|खत|खाद", r"(?:price|prices|rate|rates|cost|costs)\W+(?:\w+\W+){0,4}?" + UP + r"|" + UP + r"\W+(?:\w+\W+){0,3}?(?:price|prices|cost|costs)|shortage|scarcity|black market\w*|crisis|टंचाई|किल्लत"]),
 ]
 RULES = [(a, b, c, d, [re.compile(x, re.I) for x in p]) for a, b, c, d, p in RULES]
 NEG = re.compile(r"\b(?:no|not|never|won't|isn't|denies|denied|rules out|ruled out|unlikely|without)\b", re.I)
 AUDIT = re.compile(r"\bcag\b|audit|probe|scam|fraud|irregularit\w*|bogus|fake|suspicious|scanner|alleg\w*|lapses", re.I)
 STEADY = re.compile(r"\b(?:steady|stable|unchanged|flat|little changed)\b", re.I)
-SOFT = re.compile(r"\b(?:may|might|could|likely|mulls?|weighs?|risk|consider\w*|propos\w*|demand\w*|seek\w*|urge\w*|plans?|expected|hopes?|fears?)\b|\?", re.I)
+SOFT = re.compile(r"\b(?:may(?! 20\d\d)|might|could|likely|mulls?|weighs?|risk|consider\w*|propos\w*|demand\w*|seek\w*|urge\w*|plans?|expected|hopes?|fears?)\b|\?", re.I)
+FOREIGN = r"\baman\b|\bboro\b|upazila|\btaka\b|dhaka|bangladesh|nepal|pakistan|sindh|magura|jhalakathi|philippine|sri lanka"
+CITY = re.compile(r"chennai|mumbai|bengaluru|hyderabad|kolkata|delhi-ncr|showers", re.I)
+LOCAL = ("procurement", "support", "price", "stocks", "crop_up", "crop_down", "input_cost", "monsoon_bad", "monsoon_good")
 NEAR = [(1.6, re.compile(r"vidarbha|chandrapur|gadchiroli|gondia|bhandara|nagpur|विदर्भ|चंद्रपूर|गडचिरोली|गोंदिया|भंडारा|तुमसर|ब्रह्मपुरी|नागभीड|सिंदेवाही|वडसा", re.I)),
         (1.3, re.compile(r"maharashtra|महाराष्ट्र|राज्य सरकार", re.I)),
         (1.0, re.compile(r"\bindia\w*|centre|\bimd\b|\bfci\b|dgft|cabinet|modi\b|new delhi", re.I)),
         (0.7, re.compile(r"chhattisgarh|telangana|odisha|madhya pradesh|छत्तीसगढ़", re.I)),
         (0.5, re.compile(r"punjab|haryana|bengal|bihar|uttar pradesh|tamil nadu|andhra|karnataka|kerala|assam|jharkhand", re.I)),
-        (0.4, re.compile(r"thai\w*|vietnam\w*|pakistan|bangladesh|philippines|indonesia|china|japan|myanmar|world|global", re.I))]
+        (0.4, re.compile(FOREIGN + r"|thai\w*|vietnam\w*|pakistan|bangladesh|philippines|indonesia|china|japan|myanmar|world|global", re.I))]
 ABOUT = re.compile(RICE + r"|monsoon|el ni[nñ]o|la ni[nñ]a|fertili[sz]er|\burea\b|foodgrain|kharif|\bimd\b|मानसून|पाऊस", re.I)
-NOISE = re.compile(r"recipe|biryani|fried rice|restaurant|cooker|weight loss|horoscope|anne rice|declan|condoleezza|jerry rice|\bnfl\b|university|football|cricket|movie|film|stocks? to (?:buy|watch)|share price|diabet\w*|skin|hair", re.I)
+NOISE = re.compile(r"recipe|biryani|fried rice|restaurant|cooker|weight loss|horoscope|anne rice|declan|condoleezza|jerry rice|\bnfl\b|revenue|earnings|net profit|\bipo\b|\bnifty\b|sensex|market size|billion by|share sale|rice water|university|football|cricket|movie|film|stocks? to (?:buy|watch)|share price|diabet\w*|skin|hair", re.I)
 MSP = re.compile(r"(?:paddy|धान)[^.]{0,80}?(?:msp|support price)[^.]{0,60}?(?:rs\.?|₹|inr)\s?(\d[,\d]{3,5})|(?:msp|support price)[^.]{0,60}?paddy[^.]{0,60}?(?:rs\.?|₹|inr)\s?(\d[,\d]{3,5})", re.I)
 
 
@@ -77,6 +80,7 @@ def score(text):
     full, text = text, re.split(r"\b(?:despite|even as|even though)\b", text, flags=re.I)[0] or text      # judge the main clause
     if len(text) < 15:
         text = full
+    text = re.sub(r"\brais\w*\W+((?:\w+\W+){0,3}?(?:concern|hope|fear|question|doubt|alarm)\w*)", r"\1", text, flags=re.I)
     if AUDIT.search(full):
         return dict(topic="other", label="No clear price effect", dir=0, s=0.0, why=[], near=0.7)
     best = None
@@ -107,6 +111,12 @@ def score(text):
     elif SOFT.search(text):
         f = 0.55
         why.append("not settled: " + SOFT.search(text).group())
+    if topic in LOCAL and near == 0.4:                       # another country's own market says little about ours
+        f *= 0.25
+        why.append("another country")
+    if topic in ("monsoon_bad", "monsoon_good") and CITY.search(text) and not re.search(r"crop|farm|kharif|paddy", text, re.I):
+        f *= 0.15
+        why.append("city weather")
     s = d * w * f * near
     return dict(topic=topic, label=label, dir=(s > 0) - (s < 0), s=round(s, 2), why=why, near=near)
 
@@ -168,6 +178,10 @@ def update():
     return "%d new headlines, %d kept, news index %+d" % (got, len(keep[:900]), p["index"])
 
 
+THEMES = [(3.5, ("enso", "monsoon_bad", "monsoon_good", "crop_down", "crop_up")), (4, ("export_curb", "export_demand", "world_price")),
+          (4, ("support", "procurement", "stocks", "ethanol")), (2, ("price",)), (1, ("input_cost",))]
+
+
 def group(items):
     """Join copies of one story, so ten reprints do not count ten times."""
     G = []
@@ -190,15 +204,13 @@ def pressure(items, today=None, half=10.0):
         age = max(0, (today - dt.datetime.fromisoformat(g["d"])).total_seconds() / 86400)
         g["now"] = g["s"] * (1 + 0.35 * math.log(g["n"])) * 0.5 ** (age / half)
         by[g["topic"]] += g["now"]
+    topics = {t: round(4 * math.tanh(v / 4), 2) for t, v in by.items()}
     tot = 0.0
-    topics = {}
-    for t, v in by.items():
-        c = 4 * math.tanh(v / 4)                       # one topic cannot swamp the rest
-        topics[t] = round(c, 2)
-        tot += c
+    for cap, names in THEMES:                          # El Nino, weak rain and a small crop are one story, so they share one limit
+        tot += cap * math.tanh(sum(topics.get(t, 0) for t in names) / cap)
     G.sort(key=lambda g: -abs(g["now"]))
     top = [dict((k, v) for k, v in g.items() if k != "_w") for g in G]
-    return dict(index=round(100 * math.tanh(tot / 8)), topics=topics, stories=top)
+    return dict(index=round(100 * math.tanh(tot / 9)), topics=topics, stories=top)
 
 
 def msp_seen(items):

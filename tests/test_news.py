@@ -28,6 +28,11 @@ CASES = [
     ("CAG audit exposes flaws in Supplyco's paddy procurement monitoring; flags shortage of paddy in mills", "other", 0), ("Rice Price India FOB, 25 Nov 2026: EUR 0.77/kg", "other", 0),
     ("Paddy Farmers Bonus: धान उत्पादक शेतकऱ्यांना बोनस देण्याची घोषणा, पण मार्चपर्यंत प्रतीक्षा करावी लागणार", "support", 1), ("Paddy Procurement Issue: तुमसरमध्ये अनेक केंद्रांवर मर्यादेअभावी धान खरेदी ठप्प", "procurement", -1),
     ("Dhaan Bonus : बोनस कागदावरच, धान उत्पादक वाऱ्यावर; जाड्या धानाला एमएसपीपेक्षा कमी दर", "support", -1), ("Foodgrain Production Decline: अन्नधान्य उत्पादनात ४६ टक्के घट", "crop_down", 1),
+    ("Indias rice stocks remain threefold higher than buffer norm,but weaker crop raises replenishment concerns", "crop_down", 1), ("India-US trade deal: Dairy, rice, wheat, sugar protected; Indian farm exports get zero-duty access", "other", 0),
+    ("Explainer: How shrinking rabi acreage can impact food prices & farm yields of rice", "crop_down", 1), ("Kharif foodgrain production projected to fall 6% in 2026-27; 23 Tamil Nadu districts face rainfall deficit", "crop_down", 1),
+    ("Rising Domestic Rice Prices May Trigger Export Duties Or Restrictions: IREF", "export_curb", -1), ("With procurement being slow, farmers sell paddy at lower prices", "procurement", -1),
+    ("El Nino may weaken by mid-2027, La Nina raises hopes for India's monsoon", "monsoon_good", -1), ("El Niño conditions to persist till May 2027, India likely to get normal or above-normal monsoon: IMD", "monsoon_good", -1),
+    ("Limited kharif procurement raises concerns over food price buffer", "other", 0), ("Urea prices rise as Gulf supplies tighten", "input_cost", 1),
 ]
 
 
@@ -41,8 +46,13 @@ class News(unittest.TestCase):
         self.assertEqual(bad, [])
 
     def test_noise(self):
-        for t in ("How to cook fried rice", "Anne Rice novel returns", "Stocks to buy today: Reliance"):
+        for t in ("How to cook fried rice", "Anne Rice novel returns", "Stocks to buy today: Reliance", "Shriram Foods FY24 revenue halved after rice export curbs"):
             self.assertIsNone(score(t))
+
+    def test_weak_or_foreign(self):
+        for t in ("Aman paddy procurement begins in Jhalakathi", "Rain may return to Chennai after prolonged dry spell; IMD forecasts showers on Tuesday"):
+            self.assertLess(abs(score(t)["s"]), .35)
+        self.assertGreaterEqual(score("El Niño 2026 Year-Ender: How it impacted the weather in India this year and what lies ahead in 2027")["dir"], 0)
 
 
 if __name__ == "__main__":
