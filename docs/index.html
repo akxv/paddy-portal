@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paddy Portal: mandi prices, season, monsoon and news</title>
+<meta name="description" content="Paddy and rice prices for every Indian state and district, with season, monsoon, El Nino, export and news signals, and a rule-based sell, store or buy judgment.">
+<meta name="theme-color" content="#0A1D38">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A1D38'/%3E%3Cpath d='M5 23h22M8 18h16M11 13h10M14 8h4' stroke='%23E3AE4A' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="lib/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app/style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#panel">Skip the map and go to the figures</a>
+<header id="bar">
+  <a class="brand" href="#" aria-label="Paddy Portal, start"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25h26M7 19h18M11 13h10M14 7h4"/></svg><span>Paddy Portal</span></a>
+  <div class="pick">
+    <div class="seg" role="group" aria-label="Crop"><button data-crop="paddy">Paddy</button><button data-crop="rice">Rice</button></div>
+    <label><span>State</span><select id="state"></select></label>
+    <label><span>District</span><select id="district"></select></label>
+  </div>
+  <button id="fresh" type="button" aria-label="How fresh the data is"><i></i><span></span></button>
+</header>
+<main>
+  <section id="stage" aria-label="3D price map of India">
+    <div id="map"></div>
+    <div class="head"><h1 id="where"></h1><p id="line"></p></div>
+    <div class="layers seg dark" role="group" aria-label="Map colour">
+      <button data-layer="price">Price</button><button data-layer="yoy">1-year change</button><button data-layer="msp">Against support price</button><button data-layer="act">Sell or store</button><button data-layer="rain">Rain</button>
+    </div>
+    <div class="foot">
+      <div id="key"></div>
+      <div class="time"><button id="play" type="button" aria-label="Play the years"><svg viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></svg></button><input id="year" type="range" step="1" aria-label="Year"><output id="yout"></output></div>
+    </div>
+    <button id="back" type="button" hidden>All India</button>
+    <div id="maptip" class="maptip" hidden></div>
+  </section>
+  <div id="panel" tabindex="-1">
+    <nav id="nav" aria-label="Sections"></nav>
+    <div id="sections"></div>
+    <footer><p>Prices are government figures from Agmarknet. Judgments come from written rules and statistics, with no AI model, and can be wrong. They are not investment advice. <a href="https://github.com/akxv/paddy-portal">Code and data</a></p></footer>
+  </div>
+</main>
+<noscript>This portal needs JavaScript.</noscript>
+<script type="module" src="app/app.js"></script>
+</body>
+</html>
