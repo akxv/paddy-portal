@@ -17,6 +17,17 @@ CASES = [
     ("Paddy prices rise in Telangana markets", "price", 1), ("Monsoon deficit widens to 14%, kharif sowing hit", "monsoon_bad", 1),
     ("धान खरेदी केंद्रे बंद, शेतकरी अडचणीत", "procurement", -1), ("धानाला बोनस जाहीर", "support", 1),
     ("Rupee closes at 95 against dollar; rice trade quiet", "other", 0), ("Urea shortage hits farmers ahead of rabi", "input_cost", 1),
+    # real headlines, November and December 2026
+    ("India considers rice export duties as domestic prices rise, sources say", "export_curb", -1), ("India mulls non-basmati rice export duty and MEP to cool prices", "export_curb", -1),
+    ("India weighs rice export duty to curb prices", "export_curb", -1), ("Rice prices surge despite record government stocks as southern varieties nearly double", "price", 1),
+    ("Rice Prices Rise 12.5% Despite India's Record Foodgrain Stocks", "price", 1), ("Global rice prices hit two-year high amid production concerns", "world_price", 1),
+    ("US rice futures hit 18-year high as analysts warn of greater weather risks to South-east Asia's rice supply", "world_price", 1), ("Rice Prices Ease on CBOT, India and Vietnam FOB Steady, 29 Dec 2026", "world_price", -1),
+    ("Soybean, paddy prices jump over 20% above MSP as kharif output falls", "crop_down", 1), ("Delays at Paddy Procurement Centres Causes Distress Selling", "support", -1),
+    ("TN: 603 mills suspend paddy procurement, seek govt help over mounting losses", "procurement", -1), ("Assam Paddy Procurement Delays Leave Farmers Struggling Despite Higher MSP", "procurement", -1),
+    ("Agristack glitches stall paddy procurement; farmers seek extension beyond December 31", "procurement", -1), ("Punjab procures 194 lakh tonnes of paddy, exceeds Centre's target by 7.7 per cent", "procurement", 1),
+    ("CAG audit exposes flaws in Supplyco's paddy procurement monitoring; flags shortage of paddy in mills", "other", 0), ("Rice Price India FOB, 25 Nov 2026: EUR 0.77/kg", "other", 0),
+    ("Paddy Farmers Bonus: धान उत्पादक शेतकऱ्यांना बोनस देण्याची घोषणा, पण मार्चपर्यंत प्रतीक्षा करावी लागणार", "support", 1), ("Paddy Procurement Issue: तुमसरमध्ये अनेक केंद्रांवर मर्यादेअभावी धान खरेदी ठप्प", "procurement", -1),
+    ("Dhaan Bonus : बोनस कागदावरच, धान उत्पादक वाऱ्यावर; जाड्या धानाला एमएसपीपेक्षा कमी दर", "support", -1), ("Foodgrain Production Decline: अन्नधान्य उत्पादनात ४६ टक्के घट", "crop_down", 1),
 ]
 
 
