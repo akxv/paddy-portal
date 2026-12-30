@@ -237,8 +237,52 @@ def run():
         c["count"] = dict(states=len(c["states"]), districts=len(dist), markets=len(set(k.rsplit("|", 1)[0] for k in day["mkt"])), prices=sum(len(v) for s in TD.values() for v in s.values()))
         c["days"] = sorted(day["dist"])[-1:] or None
     core["index"] = {c: {s: {d: v and [v["p"], v["yoy"], v["msp"], v["v"], v["net"], v["at"], v["win"], v["to"]] for d, v in ds.items()} for s, ds in index[c].items()} for c in index}
+    core["record"], core["changes"] = record(core, index)
     store.save("core", core, store.OUT)
     return core
+
+
+def record(core, index):
+    """Save each month's forecasts for all states, mark the old ones, and note judgments that changed."""
+    L, C = store.load("record"), store.load("changes", []) or []
+    seen = store.load("verdicts")
+    d = []
+    for crop, c in core["crops"].items():
+        reg = dict(c["states"].items())
+        for s, sm in reg.items():
+            f = store.load("r/%s/%s" % (crop, sm["f"]), base=store.OUT)["state"]
+            now = an_open(f["s"])
+            at = max(now)
+            if f.get("path"):
+                L.setdefault(at, {})[crop + "|" + s] = dict(p=now[at], f=f["path"][:6])
+            for m, t in L.items():
+                r = t.get(crop + "|" + s)
+                for k, mid, lo, hi in (r["f"] if r else []):
+                    if k in now and k < at:                # only finished months
+                        d.append((abs(mid / now[k] - 1), abs(r["p"] / now[k] - 1), lo <= now[k] <= hi))
+        for s, ds in index.get(crop, {}).items():
+            for n, v in [(s, c["states"][s])] + ([(x + ", " + s, y) for x, y in ds.items()] if s in ("Maharashtra", "Chhattisgarh") else []):
+                if v:
+                    k = crop + "|" + n
+                    if k in seen and seen[k] != v["v"] and "none" not in (seen[k], v["v"]):
+                        C.insert(0, dict(d=store.now().date().isoformat(), crop=crop, place=n, **{"from": seen[k], "to": v["v"]}))
+                    seen[k] = v["v"]
+    store.save("record", L)
+    store.save("verdicts", seen)
+    store.save("changes", C[:80])
+    out = dict(since=min(L) if L else None, open=sum(len(r["f"]) for t in L.values() for r in t.values()) - len(d))
+    if d:
+        out["done"] = dict(n=len(d), miss=round(100 * mean([x[0] for x in d]), 1), same=round(100 * mean([x[1] for x in d]), 1), inside=round(100 * mean([x[2] for x in d])))
+    return out, C[:20]
+
+
+def an_open(a):
+    k, o = a[0], {}
+    for v in a[1]:
+        if v is not None:
+            o[k] = v
+        k = shift(k, 1)
+    return o
 
 
 def news_test():

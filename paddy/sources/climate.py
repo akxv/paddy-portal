@@ -75,14 +75,19 @@ def oni():
 MON = {m.upper(): i for i, m in enumerate(calendar.month_abbr) if m}
 
 
-def weekly():
+def read_weekly(t):
     w = {}
-    for ln in get_text("https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for").splitlines():
+    for ln in t.splitlines():
         m = re.match(r"\s*(\d\d)([A-Z]{3})(\d{4})\s+(.*)", ln)
         if m and int(m.group(3)) >= 2023:
             v = re.findall(r"-?\d+\.\d", m.group(4))
             if len(v) >= 6:
                 w["%s-%02d-%s" % (m.group(3), MON[m.group(2)], m.group(1))] = float(v[5])
+    return w
+
+
+def weekly():
+    w = read_weekly(get_text("https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for"))
     if not w:
         raise FetchError("NOAA weekly table looks different")
     E = store.load("enso")
@@ -91,11 +96,15 @@ def weekly():
     return "week of %s: %+.1f C" % (max(w), w[max(w)])
 
 
+def read_chances(h):
+    """Rows of season, La Nina, neutral, El Nino from NOAA's table."""
+    x = " ".join(re.sub(r"<[^>]+>", " ", h).split())
+    r = re.findall(r"\b(%s)\b(?: [A-Z][a-z]{2}){0,3} (\d{1,3}) (\d{1,3}) (\d{1,3})\b" % "|".join(SEAS), x)
+    return [(a, int(b), int(c), int(d)) for a, b, c, d in r if 97 <= int(b) + int(c) + int(d) <= 103][:9]
+
+
 def chances():
-    h = get_text("https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities.php")
-    x = re.sub(r"<[^>]+>", " ", h)
-    r = re.findall(r"\b(%s)\b(?:\s+\d{4})?\s+(\d{1,3})\s*%%?\s+(\d{1,3})\s*%%?\s+(\d{1,3})\s*%%?" % "|".join(SEAS), x)
-    r = [(a, int(b), int(c), int(d)) for a, b, c, d in r if 97 <= int(b) + int(c) + int(d) <= 103][:9]
+    r = read_chances(get_text("https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities/"))
     if len(r) < 5:
         raise FetchError("NOAA probability table not found")
     E = store.load("enso")

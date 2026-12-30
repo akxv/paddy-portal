@@ -30,7 +30,7 @@ def collect(L, slow=True):
     L.run("outlook", "Open-Meteo rain outlook", "https://open-meteo.com", climate.outlook)
     L.run("oni", "NOAA El Nino index", "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt", climate.oni)
     L.run("week", "NOAA weekly sea temperature", "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for", climate.weekly)
-    L.run("prob", "NOAA El Nino chances", "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities.php", climate.chances)
+    L.run("prob", "NOAA El Nino chances", "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities/", climate.chances)
     L.run("world", "World Bank commodity prices", "https://www.worldbank.org/en/research/commodity-markets", world.pink)
     L.run("usda", "USDA rice balance", "https://apps.fas.usda.gov/psdonline", world.usda)
     L.run("fx", "Rupee rate", "https://frankfurter.dev", world.fx)
