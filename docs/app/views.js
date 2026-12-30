@@ -1,5 +1,5 @@
 // Every section of the portal. Each function gets the current choice (X) and fills one <section>.
-import { line, bars, stack, rows, heat, legend, C, UP, DOWN, SOFT, INK, rs, pc, mon, months, showTip } from './charts.js';
+import { line, bars, stack, rows, swing, heat, legend, C, UP, DOWN, SOFT, INK, rs, pc, mon, months, showTip } from './charts.js';
 import { hold, verdict, changes, simulate, shift, mean, median, open, COST, net } from './engine.js';
 
 const $ = (h, el = document) => el.querySelector(h);
@@ -175,11 +175,10 @@ export function news(el, X) {
   el.innerHTML = `<h2>${N.index > 12 ? 'News points to firmer prices' : N.index < -12 ? 'News points to softer prices' : 'News is evenly balanced'}</h2>
    <p>${N.n} headlines from the last 45 days, in English, Marathi and Hindi. Written rules give each one a topic, a direction and a strength, and copies of one story count once. News loses half its weight every ten days.</p>
    <div class="gauge" role="img" aria-label="News index ${N.index}"><i style="left:50%"></i></div><div class="lg" style="justify-content:space-between"><span>Lower prices</span><b style="font-size:22px;color:${INK}">${N.index > 0 ? '+' : ''}${N.index}</b><span>Higher prices</span></div>
-   ${T.length ? '<h3>Weight by topic</h3><div class="ch"></div>' : ''}
+   ${T.length ? `<h3>Weight by topic</h3>${swing(T.map(([t, v]) => ({ k: TN[t] || t, v })))}<p class="note">El Niño, weak rain and a smaller crop are one story, so together they share one limit.</p>` : ''}
    ${O ? `<h3>Did old headlines help?</h3><p>${['3', '6', '1'].filter(k => O[k]).slice(0, 1).map(k => `Over ${O[k].n} months, the third with the most “up” headlines was followed by prices ${pc(O[k].high)} against the usual season ${k} months later, and the third with the most “down” headlines by ${pc(O[k].low)}. The link is ${Math.abs(O[k].r) < .15 ? 'too weak to trade on' : Math.abs(O[k].r) < .3 ? 'weak' : 'moderate'} (correlation ${O[k].r}).`).join('')} That is why news can only nudge the judgment.</p>` : '<p class="note">News nudges the judgment by 1.5% at most, because its past record has not been proven yet.</p>'}
    <div class="ctl"><label for="tp">Topic</label><select id="tp"><option value="">All topics</option>${T.map(([t]) => `<option value="${t}" ${t === topic ? 'selected' : ''}>${TN[t] || t}</option>`).join('')}</select></div><ul class="news"></ul>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const g = $('.gauge i', el); if (g) g.style.left = (50 + N.index / 2) + '%'; }));
-  if (T.length) bars($('.ch', el), { height: 190, fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), left: 34, lab: 1.7, bars: T.map(([t, v]) => ({ k: (TN[t] || t).split(' ').slice(0, 2).join(' '), v, color: v > 0 ? UP : DOWN, tip: `<b>${TN[t] || t}</b><span>Weight<em>${v > 0 ? '+' : ''}${v}</em></span>` })) });
   const list = () => { $('.news', el).innerHTML = N.stories.filter(s => !topic || s.topic === topic).slice(0, topic ? 30 : 16).map(s => `<li><span class="s ${cls(s.s)}">${s.s > 0 ? 'Up' : 'Down'} ${Math.abs(s.s).toFixed(1)}</span><a href="${/^https:/.test(s.u) ? esc(s.u) : '#'}" target="_blank" rel="noopener">${esc(s.t)}</a><small>${day(s.d)}, ${esc(s.src)}${s.n > 1 ? ` and ${s.n - 1} more` : ''}. ${esc(s.label)}: found “${s.why.map(esc).join('”, “')}”</small></li>`).join('') || '<li>No headlines on this topic.</li>'; };
   $('#tp', el).onchange = e => { topic = e.target.value; list(); }; list();
 }
