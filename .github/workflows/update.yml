@@ -1,0 +1,34 @@
+name: update
+on:
+  schedule:
+    - cron: "20 3 * * *"
+    - cron: "50 13 * * *"
+  workflow_dispatch:
+    inputs:
+      history: {description: "Minutes to spend on older months", default: "4"}
+      oldnews: {description: "Minutes to spend on old headlines", default: "0"}
+permissions:
+  contents: write
+concurrency: {group: update}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python tests/test_news.py
+      - run: python -m paddy.update --history "${HISTORY}" --oldnews "${OLDNEWS}"
+        env:
+          HISTORY: ${{ inputs.history || '4' }}
+          OLDNEWS: ${{ inputs.oldnews || '0' }}
+          DATA_GOV_API_KEY: ${{ secrets.DATA_GOV_API_KEY }}
+      - name: Save
+        run: |
+          git config user.name "paddy-portal"
+          git config user.email "actions@users.noreply.github.com"
+          git add data docs/data
+          git diff --cached --quiet && exit 0
+          git commit -qm "Data update $(date -u +%F\ %H:%M)"
+          git pull -q --rebase -X theirs && git push -q
