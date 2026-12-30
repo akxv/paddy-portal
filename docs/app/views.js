@@ -1,5 +1,5 @@
 // Every section of the portal. Each function gets the current choice (X) and fills one <section>.
-import { line, bars, stack, heat, legend, C, UP, DOWN, SOFT, INK, rs, pc, mon, months, showTip } from './charts.js';
+import { line, bars, stack, rows, heat, legend, C, UP, DOWN, SOFT, INK, rs, pc, mon, months, showTip } from './charts.js';
 import { hold, verdict, changes, simulate, shift, mean, median, open, COST, net } from './engine.js';
 
 const $ = (h, el = document) => el.querySelector(h);
@@ -21,12 +21,12 @@ export const SECTIONS = [
 ];
 
 export function decide(X) {
-  const t = Math.max(-3, Math.min(3, X.core.tilt + (X.r.tilt_sig || 0))), rows = hold(X.s, cost), v = verdict(rows, t);
-  return { t, rows, v };
+  const t = Math.max(-3, Math.min(3, X.core.tilt + (X.r.tilt_sig || 0))), held = hold(X.s, cost), v = verdict(held, t);
+  return { t, held, v };
 }
 
 export function judge(el, X) {
-  const { rows, v, t } = decide(X), P = X.s[X.at], crop = X.crop, best = v.h && rows.find(r => r.h === v.h), rep = X.r.replay || {}, N = X.core.news, sig = X.r.signals || [];
+  const { held, v } = decide(X), P = X.s[X.at], crop = X.crop, best = v.h && held.find(r => r.h === v.h), rep = X.r.replay || {}, N = X.core.news, sig = X.r.signals || [];
   const lead = { store: () => `Holding to ${mon(v.to)} has paid after rent and interest in ${v.win} of 100 past seasons here, with a middle gain of ${v.net}%.`,
     split: () => `Storing looks only slightly better than selling. To ${mon(v.to)} the middle result is ${pc(v.net)} after costs, and it paid in ${v.win} of 100 past seasons.`,
     sell: () => v.net > 0 ? `Even the best holding period, to ${mon(v.to)}, gives about ${v.net}% after costs and paid in only ${v.win} of 100 past seasons.` : `After rent, interest and weight loss, no holding period has a gain worth the risk. The best one, to ${mon(v.to)}, gives ${pc(v.net)}.`,
@@ -66,7 +66,8 @@ export function prices(el, X) {
     const all = [{ name: X.place + (X.crop === 'rice' ? ' rice' : ''), s: X.s, fix: 1 }, ...cmp].slice(0, 5).map((l, i) => ({ ...l, color: C[i] })), end = all.map(l => lastOf(l.s)).sort().pop(), from = span ? shift(end, -span) : null;
     const tr = l => { if (view === 'rs') return l.s; const o = {}; if (view === 'yy') { for (const k in l.s) { const p = l.s[shift(k, -12)]; if (p) o[k] = 100 * (l.s[k] / p - 1); } return o; } const st = all.map(z => Object.keys(z.s).filter(k => !from || k >= from).sort()[0]).sort().pop(), k0 = Object.keys(l.s).filter(k => k >= st).sort()[0]; for (const k in l.s) if (k >= k0) o[k] = 100 * l.s[k] / l.s[k0]; return o; };
     $('.chips', el).innerHTML = all.map((l, i) => `<span class="chip"><i style="background:${l.color}"></i>${esc(l.name)}${l.fix ? '&nbsp;' : `<button data-rm="${i - 1}" aria-label="Remove ${esc(l.name)}">×</button>`}</span>`).join('');
-    line($('.ch', el), { from, height: 320, series: all.map(l => ({ name: l.name, color: l.color, s: tr(l) })), fmt: view === 'rs' ? rs : view === 'yy' ? v => pc(v, 0) : v => Math.round(v), zero: view === 'yy', refs: view === 'rs' && X.crop === 'paddy' && all.length < 3 ? [{ v: X.core.msp, name: 'Support price now' }] : [], shade: X.core.annual.curbs });
+    const st = all.map(z => Object.keys(z.s).sort()[0]).sort().pop();
+    line($('.ch', el), { from: view === 'ix' && (!from || st > from) ? st : from, height: 320, series: all.map(l => ({ name: l.name, color: l.color, s: tr(l) })), fmt: view === 'rs' ? rs : view === 'yy' ? v => pc(v, 0) : v => Math.round(v), zero: view === 'yy', refs: view === 'rs' && X.crop === 'paddy' && all.length < 3 ? [{ v: X.core.msp, name: 'Support price now' }] : [], shade: X.core.annual.curbs });
   };
   sel.onchange = async () => { const v = sel.value; sel.value = ''; if (!v || cmp.length > 3) return; if (v.startsWith('v|')) { const n = v.slice(2); cmp.push({ name: `${n} (${X.place})`, s: open(X.vars[n]) }); } else { const [c, s, d] = v.split('|'), o = await X.load(c, s, d); if (!o) { showTip(); return; } cmp.push({ name: (d || s || 'All India') + (c === 'rice' ? ' rice' : ''), s: o }); } draw(); };
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.span) span = +b.dataset.span; else if (b.dataset.view) view = b.dataset.view; else if (b.dataset.rm) cmp.splice(+b.dataset.rm, 1); else if (b.id === 'csv') return csv(X); else return; el.querySelectorAll('[data-span]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.span === span)); el.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x.dataset.view === view)); draw(); };
@@ -115,10 +116,9 @@ export function mandi(el, X) {
    ${now.length ? `<h3>Newest daily prices in ${esc(X.district)}</h3><div class="tw"><table><tr><th>Mandi</th><th class="l">Variety</th><th>Day</th><th>Price</th><th>Since the day before</th></tr>${now.slice(0, 24).map(r => `<tr><td>${esc(r[0])}</td><td class="l">${esc(r[1])}</td><td>${day(r[2])}</td><td><b>${rs(r[3])}</b></td><td class="${r[4] ? cls(r[3] - r[4]) : ''}">${r[4] ? (r[3] === r[4] ? 'same' : pc(100 * (r[3] / r[4] - 1))) : ''}</td></tr>`).join('')}</table></div><p class="note">A big jump in one mandi often means a different variety came that day.</p>` : ''}
    ${X.r.day?.length > 5 ? '<h3>District middle price, day by day</h3><div class="ch dy"></div>' : ''}
    ${mk.length ? `<h3>Month average by mandi</h3><div class="ch mk"></div>` : ''}
-   <h3>${named ? `Varieties in ${esc(X.district && X.r.var && Object.keys(X.r.var).length ? X.district : X.state)}` : 'Varieties'}</h3>${named ? '<div class="ch va"></div>' : `<p class="none">${X.state ? `Mandis in ${esc(X.place)} report ${X.crop} without naming the variety. Chhattisgarh mandis name them, so choose that state to compare HMT, Shriram, 1010 or BPT.` : 'Choose a state.'}</p>`}`;
+   <h3>${named ? `Varieties in ${esc(X.district && X.r.var && Object.keys(X.r.var).length ? X.district : X.state)}` : 'Varieties'}</h3>${named ? rows(vs.slice(0, 26).map(v => ({ k: esc(v.n), v: v.p, note: v.y ? `<span class="${cls(v.p - v.y)}">${pc(100 * (v.p / v.y - 1), 0)} in a year</span>` : mon(v.k) }))) : `<p class="none">${X.state ? `Mandis in ${esc(X.place)} report ${X.crop} without naming the variety. Chhattisgarh mandis name them, so choose that state to compare HMT, Shriram, 1010 or BPT.` : 'Choose a state.'}</p>`}`;
   if ($('.dy', el)) { const d = X.r.day, mx = Math.max(...d.map(x => x[1])); bars($('.dy', el), { height: 190, left: 58, fmt: v => rs(v), bars: d.slice(-45).map(([k, v]) => ({ k: day(k), v, color: C[0], tip: `<b>${day(k)}</b><span>Middle price<em>${rs(v)}</em></span>` })) }); }
   if ($('.mk', el)) bars($('.mk', el), { height: 210, left: 58, fmt: v => rs(v), refs: X.crop === 'paddy' ? [{ v: X.core.msp, name: 'Support price' }] : [], bars: mk.map(m => ({ k: m.n, v: m.p, color: C[0], top: rs(m.p), tip: `<b>${esc(m.n)}</b><span>${mon(m.k)}<em>${rs(m.p)}</em></span>${m.y ? `<span>One year<em>${pc(100 * (m.p / m.y - 1))}</em></span>` : ''}` })) });
-  if ($('.va', el)) bars($('.va', el), { height: 230, left: 58, fmt: v => rs(v), bars: vs.slice(0, 22).map(v => ({ k: v.n.slice(0, 12), v: v.p, color: C[0], tip: `<b>${esc(v.n)}</b><span>${mon(v.k)}<em>${rs(v.p)}</em></span>${v.y ? `<span>One year<em>${pc(100 * (v.p / v.y - 1))}</em></span>` : ''}` })) });
 }
 
 export function drivers(el, X) {
