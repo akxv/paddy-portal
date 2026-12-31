@@ -1,12 +1,7 @@
 name: update
 on:
   schedule:
-    - cron: "20 3 * * *"
-    - cron: "37 4 * * *"
-    - cron: "11 6 * * *"
-    - cron: "50 13 * * *"
-    - cron: "7 15 * * *"
-    - cron: "41 16 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       history: {description: "Minutes to spend on older months", default: "4"}
@@ -24,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - id: need
-        name: Skip a backup run when the data is fresh
+        name: Skip a timed run when the data is under 10 hours old
         env:
           EVENT: ${{ github.event_name }}
         run: |
@@ -32,7 +27,7 @@ jobs:
           import datetime as d, json, os
           at = d.datetime.fromisoformat(json.load(open("docs/data/core.json"))["at"])
           h = (d.datetime.now(at.tzinfo) - at).total_seconds() / 3600
-          go = os.environ["EVENT"] != "schedule" or h > 5
+          go = os.environ["EVENT"] != "schedule" or h > 10
           print("data is %.1f hours old, run: %s" % (h, go))
           open(os.environ["GITHUB_OUTPUT"], "a").write("go=%s\n" % str(go).lower())
           PY

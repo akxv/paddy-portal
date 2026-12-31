@@ -8,7 +8,7 @@ Everything is plain Python and statistics. No AI model is used anywhere: not for
 
 ## How it updates
 
-GitHub runs `python -m paddy.update` twice a day (about 8:50 am and 7:20 pm in India). GitHub sometimes starts timed jobs late or skips one, so there are two backup times for each; a backup does nothing if the data is less than five hours old. It reads every source, redoes the whole analysis, tests it again on past years and publishes the page. If a source does not answer, the last good data stays and the page says so.
+GitHub checks once an hour and runs `python -m paddy.update` when the data is more than ten hours old, so about twice a day. GitHub sometimes starts timed jobs hours late or skips them, so the update times move from day to day. It reads every source, redoes the whole analysis, tests it again on past years and publishes the page. If a source does not answer, the last good data stays and the page says so.
 
 | Source | What it gives |
 | --- | --- |
