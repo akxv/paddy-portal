@@ -6,6 +6,7 @@ from .stats import mean, ols, dot
 from .store import shift
 
 CROPS = ("paddy", "rice")
+MIXED = {"Punjab", "Haryana", "Delhi", "Rajasthan", "Uttarakhand", "Chandigarh", "Himachal Pradesh", "Jammu and Kashmir"}   # basmati and common paddy share one average
 
 
 def slug(s):
@@ -149,7 +150,7 @@ def region(s, A, X, crop, deep=True, drivers=False):
     return o
 
 
-def summary(s, o, msp, tilt):
+def summary(s, o, msp, tilt, mixed=False):
     s = tidy(s)
     if not s:
         return None
@@ -157,7 +158,7 @@ def summary(s, o, msp, tilt):
     P = s[at]
     y, m3 = s.get(shift(at, -12)), s.get(shift(at, -3))
     t = max(-3, min(3, tilt + o.get("tilt_sig", 0)))
-    v = an.verdict(o.get("hold", []), t)
+    v = an.verdict(o.get("hold", []), t, mixed)
     return dict(p=round(P), at=at, yoy=round(100 * (P / y - 1), 1) if y else None, m3=round(100 * (P / m3 - 1), 1) if m3 else None,
                 msp=round(100 * (P / msp - 1), 1), v=v["v"], net=v.get("net"), win=v.get("win"), to=v.get("to"), n=len(s))
 
@@ -175,7 +176,10 @@ def run():
     msp = A["msp"][max(A["msp"])]
     X = outside(W, E, FX, A)
     NP = news.pressure(N)
-    tilt = round(1.5 * NP["index"] / 100.0, 2)
+    NT = news_test()
+    best = max([t["r"] for h, t in (NT or {}).items() if h in ("3", "6")], default=0)
+    cap = 1.5 if best >= .2 else .5                       # news earns weight only if old headlines came before price moves
+    tilt = round(cap * NP["index"] / 100.0, 2)
     C = an.crop_on_rain(A)
     D = store.load("daily")
     out = os.path.join(store.OUT, "r")
@@ -186,7 +190,7 @@ def run():
                 world={k: arr({a: b for a, b in v.items() if a >= "2003-01"}) for k, v in W.items()},
                 usda={k: v for k, v in U.items()},
                 news=dict(index=NP["index"], topics=NP["topics"], stories=NP["stories"][:60], n=len(N), hist=store.load("news_index")),
-                newsold=news_test(), sources=store.load("sources"))
+                newsold=NT, newscap=cap, sources=store.load("sources"))
     rn = {}
     for s, t in R.items():
         norm = [round(mean([t[k][0] for k in t if int(k[5:7]) == m and 2001 <= int(k[:4]) <= 2020] or [0])) for m in range(1, 13)]
@@ -204,20 +208,20 @@ def run():
         c = core["crops"][crop] = dict(india=dict(o, sum=summary(IN, o, msp, tilt)), states={})
         index[crop] = {}
         for s in sorted(TS):
-            if len(TS[s]) < 3:
+            if len(TS[s]) < 6 or TS[s][max(TS[s])] > 2.2 * IN[max(IN)]:      # a handful of odd reports is not a state price
                 continue
             o = region(TS[s], A, X, crop, True, True)
-            sm = summary(TS[s], o, msp, tilt)
+            sm = summary(TS[s], o, msp, tilt, s in MIXED)
             ann = {}
             for k, v in tidy(TS[s]).items():
                 ann.setdefault(k[:4], []).append(v)
             c["states"][s] = dict(sm, ann={k: round(mean(v)) for k, v in ann.items()}, f=slug(s))
-            F = dict(name=s, state=o, d={}, var={}, news=None)
+            F = dict(name=s, state=o, d={}, var={}, mixed=s in MIXED)
             for d in sorted(TD.get(s, {})):
                 if len(TD[s][d]) < 2:
                     continue
                 x = region(TD[s][d], A, X, crop, True, s in ("Maharashtra", "Chhattisgarh", "Telangana", "Madhya Pradesh"))
-                x["sum"] = summary(TD[s][d], x, msp, tilt)
+                x["sum"] = summary(TD[s][d], x, msp, tilt, s in MIXED)
                 x["mk"] = {m: arr(v) for m, v in TM.get(s, {}).get(d, {}).items() if v}
                 x["var"] = {m: arr(v) for m, v in TDV.get(s, {}).get(d, {}).items() if v}
                 dd = {k: v[s + "|" + d] for k, v in day["dist"].items() if s + "|" + d in v}
@@ -237,6 +241,7 @@ def run():
         c["count"] = dict(states=len(c["states"]), districts=len(dist), markets=len(set(k.rsplit("|", 1)[0] for k in day["mkt"])), prices=sum(len(v) for s in TD.values() for v in s.values()))
         c["days"] = sorted(day["dist"])[-1:] or None
     core["index"] = {c: {s: {d: v and [v["p"], v["yoy"], v["msp"], v["v"], v["net"], v["at"], v["win"], v["to"]] for d, v in ds.items()} for s, ds in index[c].items()} for c in index}
+    core["replay"] = replay_all(core)
     core["record"], core["changes"] = record(core, index)
     store.save("core", core, store.OUT)
     return core
@@ -244,7 +249,7 @@ def run():
 
 def record(core, index):
     """Save each month's forecasts for all states, mark the old ones, and note judgments that changed."""
-    L, C = store.load("record"), store.load("changes", []) or []
+    L, C = {k: v for k, v in store.load("record").items() if k >= "2026-12"}, store.load("changes", []) or []
     seen = store.load("verdicts")
     d = []
     for crop, c in core["crops"].items():
@@ -253,7 +258,7 @@ def record(core, index):
             f = store.load("r/%s/%s" % (crop, sm["f"]), base=store.OUT)["state"]
             now = an_open(f["s"])
             at = max(now)
-            if f.get("path"):
+            if f.get("path") and at >= shift(store.this_month(), -1) and at >= "2026-12":
                 L.setdefault(at, {})[crop + "|" + s] = dict(p=now[at], f=f["path"][:6])
             for m, t in L.items():
                 r = t.get(crop + "|" + s)
@@ -274,6 +279,26 @@ def record(core, index):
     if d:
         out["done"] = dict(n=len(d), miss=round(100 * mean([x[0] for x in d]), 1), same=round(100 * mean([x[1] for x in d]), 1), inside=round(100 * mean([x[2] for x in d])))
     return out, C[:20]
+
+
+def replay_all(core):
+    """How the sell or store rule did in every district and state, leaving out places that mix basmati."""
+    out = {}
+    for crop, c in core["crops"].items():
+        t = {}
+        for s, sm in c["states"].items():
+            if s in MIXED:
+                continue
+            F = store.load("r/%s/%s" % (crop, sm["f"]), base=store.OUT)
+            for o in F["d"].values():
+                for v, r in (o.get("replay") or {}).items():
+                    a = t.setdefault(v, [0, 0.0, 0.0, 0])
+                    a[0] += r["n"]
+                    a[1] += r["n"] * r["avg"]
+                    a[2] += r["n"] * r["right"]
+                    a[3] += 1
+        out[crop] = {v: dict(n=a[0], avg=round(a[1] / a[0], 1), right=round(a[2] / a[0]), places=a[3]) for v, a in t.items()}
+    return out
 
 
 def an_open(a):

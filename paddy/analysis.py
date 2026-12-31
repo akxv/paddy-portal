@@ -48,14 +48,19 @@ def hold(s, at=None, cost=COST, known=None):
     return rows
 
 
-def verdict(rows, tilt=0.0):
-    """STORE, SPLIT or SELL. `tilt` is a small nudge in % from news and signals (never more than 3)."""
+def verdict(rows, tilt=0.0, mixed=False):
+    """STORE, SPLIT or SELL. `tilt` is a small nudge in % from news and signals (never more than 3).
+
+    `mixed`: mandis that sell basmati and common paddy together. Their average rises when common paddy
+    stops arriving, which is not a gain for someone holding stock, so STORE is never given there."""
     r = [x for x in rows if x["n"] >= 5]
     if not r:
         return dict(v="none", why="Fewer than 5 past years of prices")
     b = max(r, key=lambda x: (x["net"] + tilt * min(1, x["h"] / 3.0)) * (x["win"] / 100.0 if x["net"] > 0 else 1))
     g = b["net"] + tilt * min(1, b["h"] / 3.0)
     v = "store" if g >= 4 and b["win"] >= 65 else "sell" if g <= 1 or b["win"] < 50 else "split"
+    if mixed and v == "store":
+        v = "split"
     return dict(v=v, h=b["h"], to=b["to"], net=round(g, 1), win=b["win"], n=b["n"])
 
 

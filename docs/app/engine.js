@@ -26,12 +26,12 @@ export function hold(s, cost = COST, price) {
   }
   return rows;
 }
-export function verdict(rows, tilt = 0) {
+export function verdict(rows, tilt = 0, mixed = false) {
   const r = rows.filter(x => x.n >= 5);
   if (!r.length) return { v: 'none' };
   const key = x => (x.net + tilt * Math.min(1, x.h / 3)) * (x.net > 0 ? x.win / 100 : 1);
   const b = r.reduce((a, x) => key(x) > key(a) ? x : a), g = b.net + tilt * Math.min(1, b.h / 3);
-  return { v: g >= 4 && b.win >= 65 ? 'store' : g <= 1 || b.win < 50 ? 'sell' : 'split', h: b.h, to: b.to, net: +g.toFixed(1), win: b.win, n: b.n };
+  return { v: g >= 4 && b.win >= 65 && !mixed ? 'store' : g <= 1 || b.win < 50 ? 'sell' : 'split', h: b.h, to: b.to, net: +g.toFixed(1), win: b.win, n: b.n };
 }
 
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
