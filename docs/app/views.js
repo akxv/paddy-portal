@@ -1,6 +1,6 @@
 // Every section of the portal. Each function gets the current choice (X) and fills one <section>.
 import { line, bars, stack, rows, swing, heat, legend, C, UP, DOWN, SOFT, INK, rs, pc, mon, months, showTip } from './charts.js';
-import { hold, verdict, changes, simulate, shift, mean, median, open, COST, net } from './engine.js';
+import { hold, verdict, allow, changes, simulate, shift, mean, median, open, COST, net } from './engine.js';
 
 const $ = (h, el = document) => el.querySelector(h);
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -21,7 +21,7 @@ export const SECTIONS = [
 ];
 
 export function decide(X) {
-  const t = Math.max(-3, Math.min(3, X.core.tilt + (X.r.tilt_sig || 0))), held = hold(X.s, cost), v = verdict(held, t, X.mixed);
+  const t = Math.max(-3, Math.min(3, X.core.tilt + (X.r.tilt_sig || 0))), held = hold(X.s, cost), v = X.old ? { v: 'none' } : allow(verdict(held, t, X.mixed), X.trust);
   return { t, held, v };
 }
 
@@ -29,8 +29,8 @@ export function judge(el, X) {
   const { held, v } = decide(X), P = X.s[X.at], crop = X.crop, best = v.h && held.find(r => r.h === v.h), rep = X.r.replay || {}, N = X.core.news, sig = X.r.signals || [];
   const lead = { store: () => `Holding to ${mon(v.to)} has paid after rent and interest in ${v.win} of 100 past seasons here, with a middle gain of ${v.net}%.`,
     split: () => `Storing looks only slightly better than selling. To ${mon(v.to)} the middle result is ${pc(v.net)} after costs, and it paid in ${v.win} of 100 past seasons.`,
-    sell: () => v.net > 0 ? `Even the best holding period, to ${mon(v.to)}, gives about ${v.net}% after costs and paid in ${v.win < 50 ? 'only ' : ''}${v.win} of 100 past seasons.` : `After rent, interest and weight loss, no holding period has a gain worth the risk. The best one, to ${mon(v.to)}, gives ${pc(v.net)}.`,
-    none: () => 'This place has fewer than five past years of prices for this month. Use the state figure instead.' }[v.v]();
+    sell: () => v.cut ? `The season here points to a gain of about ${v.net}% by ${mon(v.to)}, but the same advice for ${crop} lost money when replayed across the country, so the portal does not give it.` : v.net > 0 ? `Even the best holding period, to ${mon(v.to)}, gives about ${v.net}% after costs and paid in ${v.win < 50 ? 'only ' : ''}${v.win} of 100 past seasons.` : `After rent, interest and weight loss, no holding period has a gain worth the risk. The best one, to ${mon(v.to)}, gives ${pc(v.net)}.`,
+    none: () => X.old ? `The newest price here is from ${mon(X.at)}, which is too old to judge. Choose a nearby district or the state.` : 'This place has fewer than five past years of prices for this month. Use the state figure instead.' }[v.v]();
   const Y = X.s[shift(X.at, -12)], msp = X.core.msp, w = [];
   if (best) w.push([dir(best.mid / P - 1 > .02 ? 1 : best.mid / P - 1 < -.02 ? -1 : 0), 'Season', `From ${mon(X.at).split(' ')[0]}, prices here have usually moved ${pc(100 * (best.mid / P - 1))} by ${mon(best.to)}. Typical range ${rs(best.lo)} to ${rs(best.hi)}.`]);
   const F = X.r.factor;
@@ -38,7 +38,7 @@ export function judge(el, X) {
   for (const s of sig.filter(s => s.vote).slice(0, 3)) w.push([dir(s.vote), s.name, `Now ${s.band} (${num(s)}). After similar readings, prices beat the usual season ${s.up} times in 100 over six months (${s.years} different years).`]);
   w.push([dir(Math.abs(N.index) < 12 ? 0 : N.index), 'News', `The news index is ${N.index > 0 ? '+' : ''}${N.index} on a scale from −100 to +100. Today that moves the expected gain by ${pc(X.core.tilt)}.${N.stories[0] ? ` Biggest story: “${N.stories[0].t}” (${N.stories[0].src}, ${day(N.stories[0].d)}).` : ''}`]);
   const T = X.r.test?.['6'], conf = !T ? 'Low' : T.years >= 12 && T.season < T.same ? 'Medium' : 'Low';
-  el.innerHTML = `<h2>${{ store: `Holding ${crop} here has paid from this month`, split: `Holding ${crop} here pays only a little more`, sell: `Holding ${crop} here is unlikely to pay`, none: 'Too few years of prices here' }[v.v]}</h2>
+  el.innerHTML = `<h2>${{ store: `Holding ${crop} here has paid from this month`, split: `Holding ${crop} here pays only a little more`, sell: `Holding ${crop} here is unlikely to pay`, none: X.old ? 'No recent prices here' : 'Too few years of prices here' }[v.v]}</h2>
    <div class="act"><div class="w">${WORD[v.v]}</div><p>${lead}</p>${v.v === 'none' ? '' : `<small>Assumes ${rs(cost.store)} rent a quintal each month, ${cost.interest}% yearly interest and ${cost.loss}% weight loss a month. Change these in Sell or store. Confidence: ${conf.toLowerCase()}.</small>`}</div>
    <dl class="facts"><div><dt>${crop === 'paddy' ? 'Paddy' : 'Rice'}, ${mon(X.at)}</dt><dd>${rs(P)}<small>a quintal, month average</small></dd></div>
    <div><dt>One year ago</dt><dd class="${Y ? cls(P - Y) : ''}">${Y ? pc(100 * (P / Y - 1), 0) : 'n/a'}<small>${Y ? 'from ' + rs(Y) : 'no price then'}</small></dd></div>
@@ -84,8 +84,8 @@ export function store(el, X, again) {
   el.innerHTML = `<h2>Sell now, or store?</h2><p>Enter your own costs. The bars show what is left after rent, interest and weight loss, compared with selling today.</p><div class="in">${F.map(([k, t, v, s]) => `<label>${t}<input type="number" inputmode="decimal" min="0" step="${s}" data-k="${k}" value="${v}"></label>`).join('')}</div><div class="act"></div><div class="ch"></div><div class="tw"></div><p class="note">The chance is the share of past years in which holding to that month paid, at these costs. The middle price is pulled toward today when there are few years.</p>`;
   let price = X.s[X.at];
   const draw = () => {
-    const r = hold(X.s, cost, price), t = Math.max(-3, Math.min(3, X.core.tilt + (X.r.tilt_sig || 0))), v = verdict(r, t, X.mixed), b = r.find(x => x.h === v.h);
-    $('.act', el).innerHTML = v.v === 'none' ? '<div class="w">Not enough data</div><p>Choose the state instead.</p>' : `<div class="w">${WORD[v.v]}</div><p>${v.v === 'sell' ? `The best holding period is to ${mon(v.to)}, and it is expected to ${v.net < 0 ? 'lose' : 'add only'} about ${rs(Math.abs(v.net) / 100 * price * qty)} on ${qty} quintals.` : `${v.v === 'split' ? 'Sell about half now and hold the rest' : 'Hold'} to ${mon(v.to)}. Expected gain on ${v.v === 'split' ? qty / 2 : qty} quintals: about ${rs(v.net / 100 * price * qty * (v.v === 'split' ? .5 : 1))} after costs.`} It paid in ${b.win} of 100 past years.${Math.abs(t) >= .1 ? ` This includes ${pc(t)} for today’s signals and news, which the bars below leave out.` : ''}</p>`;
+    const r = hold(X.s, cost, price), t = Math.max(-3, Math.min(3, X.core.tilt + (X.r.tilt_sig || 0))), v = X.old ? { v: 'none' } : allow(verdict(r, t, X.mixed), X.trust), b = r.find(x => x.h === v.h);
+    $('.act', el).innerHTML = v.v === 'none' ? `<div class="w">Not enough data</div><p>${X.old ? `The newest price is from ${mon(X.at)}. ` : ''}Choose a nearby district or the state instead.</p>` : `<div class="w">${WORD[v.v]}</div><p>${v.v === 'sell' ? `The best holding period is to ${mon(v.to)}, and it is expected to ${v.net < 0 ? 'lose' : 'add only'} about ${rs(Math.abs(v.net) / 100 * price * qty)} on ${qty} quintals.` : `${v.v === 'split' ? 'Sell about half now and hold the rest' : 'Hold'} to ${mon(v.to)}. Expected gain on ${v.v === 'split' ? qty / 2 : qty} quintals: about ${rs(v.net / 100 * price * qty * (v.v === 'split' ? .5 : 1))} after costs.`} It paid in ${b.win} of 100 past years.${Math.abs(t) >= .1 ? ` This includes ${pc(t)} for today’s signals and news, which the bars below leave out.` : ''}</p>`;
     bars($('.ch', el), { height: 210, bars: r.map(x => ({ k: mon(x.to).replace(' 20', ' ’'), v: x.net, top: pc(x.net), color: x.net >= 0 ? UP : DOWN, tip: `<b>Hold to ${mon(x.to)}</b><span>Expected price<em>${rs(x.mid)}</em></span><span>After costs<em>${pc(x.net)}</em></span><span>Chance it pays<em>${x.win}%</em></span>` })) });
     $('.tw', el).innerHTML = `<table><tr><th>Hold to</th><th>Expected price</th><th>Usual range</th><th>Result a quintal</th><th>Chance it pays</th><th>Best and worst year</th></tr>${r.map(x => { const p = [...x.past].sort((a, b) => a[1] - b[1]), lo = p[0], hi = p[p.length - 1]; return `<tr><td>${mon(x.to)}</td><td>${rs(x.mid)}</td><td>${rs(x.lo)} to ${rs(x.hi)}</td><td class="${cls(x.net)}">${x.net < 0 ? '−' : '+'}${rs(Math.abs(x.net / 100 * price))}</td><td>${x.win}% of ${x.n}</td><td>${hi[0]} ${pc(hi[1], 0)}, ${lo[0]} ${pc(lo[1], 0)}</td></tr>`; }).join('')}</table>`;
   };
