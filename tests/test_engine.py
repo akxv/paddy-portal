@@ -33,6 +33,11 @@ class Rules(unittest.TestCase):
         self.assertEqual(an.verdict(an.hold({k: v for k, v in flat.items() if k >= "2017-01"}))["v"], "none")
         self.assertAlmostEqual(an.net(1000, math.log(1.1), 1, dict(store=10, interest=12, loss=0)), 8.0, 6)
 
+    def test_failed_advice_is_withdrawn(self):
+        self.assertEqual([an.allow(v, {"store": False, "split": False}) for v in ("store", "split", "sell", "none")], ["sell", "sell", "sell", "none"])
+        self.assertEqual([an.allow(v, {"store": True, "split": True}) for v in ("store", "split")], ["store", "split"])
+        self.assertEqual(an.allow("store", {}), "store")
+
     def test_least_squares(self):
         from paddy.stats import ols
         r = random.Random(2)
