@@ -21,7 +21,7 @@ async function context() {
   const f = S.state ? await file(S.crop, S.state) : null; if (S.state && !f) { S.state = S.district = null; return context(); }
   if (S.district && !f.d[S.district]) S.district = null;
   const r = S.district ? f.d[S.district] : S.state ? f.state : core.crops[S.crop].india, s = open(r.s), at = Object.keys(s).sort().pop();
-  const x = { core, crop: S.crop, state: S.state, district: S.district, place: S.district || S.state || 'All India', r, s, at, file: f, load, go: pick };
+  const x = { core, crop: S.crop, state: S.state, district: S.district, place: S.district || S.state || 'All India', mixed: !!f?.mixed, r, s, at, file: f, load, go: pick };
   x.vars = S.district && Object.keys(r.var || {}).length > 1 ? r.var : S.state ? f.var || {} : {};
   if (S.crop === 'rice') { const p = await load('paddy', S.state, S.district) || await load('paddy', S.state, null); x.ratio = p && s[at] && p[at] ? s[at] / p[at] : null; }
   const M = core.annual.monsoon, dry = [81, 87, 77, 86, 94, 87], all = Object.entries(M), wet = all.filter(([y]) => !['2002', '2004', '2009', '2015', '2023', '2026'].includes(y)).map(e => e[1]), every = all.map(e => e[1]);

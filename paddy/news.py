@@ -224,10 +224,13 @@ def msp_seen(items):
     return max(((len(s), v) for v, s in c.items()), default=(0, 0))
 
 
+VER = 2                                                # raise this when the rules change, so old months are read again
+
+
 def backfill(first="2010-01", budget=1500):
     """Old headlines month by month, to test whether the news score ever helped."""
     import time
-    t0, H = time.time(), store.load("news_old")
+    t0, H = time.time(), {k: v for k, v in store.load("news_old").items() if v.get("v") == VER}
     k, end = first, store.shift(store.this_month(), -1)
     while k <= end:
         if k not in H and time.time() - t0 < budget:
@@ -240,7 +243,8 @@ def backfill(first="2010-01", budget=1500):
                 k = nx
                 continue
             r = [z for z in (score(x["t"]) for x in s) if z]
-            H[k] = dict(n=len(r), s=round(sum(z["s"] for z in r), 1), up=sum(z["dir"] > 0 for z in r), dn=sum(z["dir"] < 0 for z in r))
+            H[k] = dict(v=VER, n=len(r), s=round(sum(z["s"] for z in r), 1), up=sum(z["dir"] > 0 for z in r), dn=sum(z["dir"] < 0 for z in r))
         k = store.shift(k, 1)
-    store.save("news_old", H)
+    if len(H) >= 60:
+        store.save("news_old", H)
     return "%d months of old headlines" % len(H)
