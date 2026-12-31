@@ -2,7 +2,11 @@ name: update
 on:
   schedule:
     - cron: "20 3 * * *"
+    - cron: "37 4 * * *"
+    - cron: "11 6 * * *"
     - cron: "50 13 * * *"
+    - cron: "7 15 * * *"
+    - cron: "41 16 * * *"
   workflow_dispatch:
     inputs:
       history: {description: "Minutes to spend on older months", default: "4"}
@@ -16,16 +20,34 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python tests/test_news.py && python tests/test_engine.py
-      - run: python -m paddy.update --history "${HISTORY}" --oldnews "${OLDNEWS}"
+      - id: need
+        name: Skip a backup run when the data is fresh
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import datetime as d, json, os
+          at = d.datetime.fromisoformat(json.load(open("docs/data/core.json"))["at"])
+          h = (d.datetime.now(at.tzinfo) - at).total_seconds() / 3600
+          go = os.environ["EVENT"] != "schedule" or h > 5
+          print("data is %.1f hours old, run: %s" % (h, go))
+          open(os.environ["GITHUB_OUTPUT"], "a").write("go=%s\n" % str(go).lower())
+          PY
+      - if: steps.need.outputs.go == 'true'
+        run: python tests/test_news.py && python tests/test_engine.py
+      - if: steps.need.outputs.go == 'true'
+        run: python -m paddy.update --history "${HISTORY}" --oldnews "${OLDNEWS}"
         env:
           HISTORY: ${{ inputs.history || '4' }}
           OLDNEWS: ${{ inputs.oldnews || '0' }}
           DATA_GOV_API_KEY: ${{ secrets.DATA_GOV_API_KEY }}
-      - run: python tools/vendor.py && python tools/names.py
+      - if: steps.need.outputs.go == 'true'
+        run: python tools/vendor.py && python tools/names.py
       - name: Save
+        if: steps.need.outputs.go == 'true'
         run: |
           git config user.name "paddy-portal"
           git config user.email "actions@users.noreply.github.com"
