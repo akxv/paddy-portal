@@ -34,6 +34,9 @@ export function verdict(rows, tilt = 0, mixed = false) {
   return { v: g >= 4 && b.win >= 65 && !mixed ? 'store' : g <= 1 || b.win < 50 ? 'sell' : 'split', h: b.h, to: b.to, net: +g.toFixed(1), win: b.win, n: b.n };
 }
 
+// advice that lost money when replayed across the country is taken back
+export const allow = (v, t = {}) => { let x = v.v; if (x === 'store' && t.store === false) x = 'split'; if (x === 'split' && t.split === false) x = 'sell'; return x === v.v ? v : { ...v, v: x, cut: v.v }; };
+
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // Three years ahead. mons(random, i) gives the monsoon %, curb is the % change from an export curb in the first year.
 export function simulate(F, C, mons, mon0, mspG = .03, curb = 0, n = 4000, seed = 7) {

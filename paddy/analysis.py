@@ -64,6 +64,15 @@ def verdict(rows, tilt=0.0, mixed=False):
     return dict(v=v, h=b["h"], to=b["to"], net=round(g, 1), win=b["win"], n=b["n"])
 
 
+def allow(v, trust):
+    """Take back advice that lost money in the replay: STORE falls to SPLIT, and SPLIT to SELL."""
+    if v == "store" and not trust.get("store", True):
+        v = "split"
+    if v == "split" and not trust.get("split", True):
+        v = "sell"
+    return v
+
+
 def test_verdict(s, months=(10, 11, 12, 1)):
     """Replay the rule on past harvest months, using only what was known on that date."""
     out = []

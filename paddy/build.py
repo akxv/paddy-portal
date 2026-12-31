@@ -158,7 +158,7 @@ def summary(s, o, msp, tilt, mixed=False):
     P = s[at]
     y, m3 = s.get(shift(at, -12)), s.get(shift(at, -3))
     t = max(-3, min(3, tilt + o.get("tilt_sig", 0)))
-    v = an.verdict(o.get("hold", []), t, mixed)
+    v = an.verdict(o.get("hold", []), t, mixed) if at >= shift(store.this_month(), -3) else dict(v="none")      # no judgment on old prices
     return dict(p=round(P), at=at, yoy=round(100 * (P / y - 1), 1) if y else None, m3=round(100 * (P / m3 - 1), 1) if m3 else None,
                 msp=round(100 * (P / msp - 1), 1), v=v["v"], net=v.get("net"), win=v.get("win"), to=v.get("to"), n=len(s))
 
@@ -242,6 +242,19 @@ def run():
         c["days"] = sorted(day["dist"])[-1:] or None
     core["index"] = {c: {s: {d: v and [v["p"], v["yoy"], v["msp"], v["v"], v["net"], v["at"], v["win"], v["to"]] for d, v in ds.items()} for s, ds in index[c].items()} for c in index}
     core["replay"] = replay_all(core)
+    core["trust"] = {c: {k: r["avg"] > 0 for k, r in t.items() if k != "sell" and r["n"] >= 100} for c, t in core["replay"].items()}
+    for c, o in core["crops"].items():                      # advice that lost money across the country is withdrawn for that crop
+        T = core["trust"].get(c, {})
+        for sm in [o["india"]["sum"]] + list(o["states"].values()):
+            sm["v"] = an.allow(sm["v"], T)
+        for ds in core["index"][c].values():
+            for a in ds.values():
+                if a:
+                    a[3] = an.allow(a[3], T)
+        for ds in index[c].values():
+            for a in ds.values():
+                if a:
+                    a["v"] = an.allow(a["v"], T)
     core["record"], core["changes"] = record(core, index)
     store.save("core", core, store.OUT)
     return core
