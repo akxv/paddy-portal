@@ -1,16 +1,52 @@
 """Paddy Portal on your own computer.
 
     python3 run.py            open the portal and keep it up to date (checks every 6 hours)
+    python3 run.py --own      collect everything from the websites itself, without the online copy
     python3 run.py --offline  open it without fetching anything
 
 Needs Python 3.8 or newer. Nothing else has to be installed.
 """
-import functools, http.server, json, os, sys, threading, time, webbrowser
+import datetime, functools, http.server, io, json, os, re, sys, threading, time, webbrowser, zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 PORT, EVERY = 8765, 6 * 3600
 busy = threading.Lock()
+COPY = "https://codeload.github.com/akxv/paddy-portal/zip/refs/heads/main"
+DATA = re.compile(r"^[^/]+/((?:data|docs/data)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+\.json|docs/lib/names\.json)$")
+
+
+def made():
+    """When the data on this computer was built."""
+    try:
+        with open(os.path.join(ROOT, "docs", "data", "core.json"), encoding="utf8") as f:
+            return datetime.datetime.fromisoformat(json.load(f)["at"])
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def copy_online():
+    """Take the newest data from the online portal. Only data files are copied, never program files."""
+    from paddy.net import fetch
+    z = zipfile.ZipFile(io.BytesIO(fetch(COPY, timeout=120, tries=2)))
+    files = {}
+    for n in z.namelist():
+        m = DATA.match(n)
+        if m and not m.group(1).endswith("settings.json"):
+            files[m.group(1)] = z.read(n)
+            json.loads(files[m.group(1)])
+    at = datetime.datetime.fromisoformat(json.loads(files["docs/data/core.json"])["at"])
+    mine = made()
+    if mine and at <= mine:
+        return False
+    for n, raw in files.items():
+        p = os.path.join(ROOT, *n.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + ".tmp", "wb") as f:
+            f.write(raw)
+        os.replace(p + ".tmp", p)
+    print("Copied the online data of", at.strftime("%d %B, %H:%M"))
+    return True
 
 
 def refresh(history=2):
@@ -27,11 +63,20 @@ def refresh(history=2):
 
 
 def loop():
-    core = os.path.join(ROOT, "docs", "data", "core.json")
+    last = 0
     while True:
-        if not os.path.exists(core) or time.time() - os.path.getmtime(core) > EVERY:
-            refresh()
-        time.sleep(300)
+        if time.time() - last > EVERY:
+            last = time.time()
+            if "--own" not in sys.argv:
+                try:
+                    with busy:
+                        copy_online()
+                except Exception as e:
+                    print("The online copy was not reachable:", e)
+            t = made()
+            if not t or (datetime.datetime.now(t.tzinfo) - t).total_seconds() > 15 * 3600:
+                refresh()
+        time.sleep(60)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

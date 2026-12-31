@@ -27,6 +27,8 @@ You need Python 3.8 or newer and nothing else. On a Mac, open `Start Paddy Porta
 
     python3 run.py
 
+It first copies the newest data from the online portal, which takes a few seconds. If the online copy is more than 15 hours old, it collects everything itself. "Update now" at the top right always collects fresh data on your computer.
+
 ## Faster daily prices (optional)
 
 Get a free key at https://data.gov.in (register, then My Account, then Generate API Key).
@@ -37,7 +39,7 @@ On your computer: put `{"data_gov_api_key": "your key"}` in `data/settings.json`
 
 1. **Season.** What the price did in every past year from this month to each of the next eight months, less rent, interest and weight loss. `paddy/analysis.py`
 2. **Signals.** Eight outside readings, such as last monsoon or price against support price. Each one votes only if at least 60% of similar past months moved one way over six different years.
-3. **News.** Each headline gets a topic, a direction and a strength from written patterns. The index can move the expected gain by 1.5% at most.
+3. **News.** Each headline gets a topic, a direction and a strength from written patterns. In tests on 2010 to 2026 headlines the score had no link with later prices, so it can move the expected gain by 0.5% at most until that changes.
 4. **Verdict.** Store: expected gain of 4% or more that paid in at least 65 of 100 past years. Sell now: 1% or less, or paid in fewer than half. Sell part: in between.
 
 Three-year scenarios use a three-factor model (India's crop, support price, last price level) refitted at every update. The page shows how each rule did in blind tests, including where it was no better than guessing.
